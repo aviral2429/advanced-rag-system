@@ -1,242 +1,132 @@
-# 📚 PDF RAG Chatbot — Advanced Q&A System
+<div align="center">
 
-> **Retrieval-Augmented Generation (RAG)** powered PDF question-answering system with Supabase cloud storage, faithfulness scoring, evaluation dashboard, and AI-generated mock tests.
+# Advanced RAG System — Chat, Test & Evaluate Any PDF
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.40+-red?logo=streamlit&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-0.3+-green?logo=chainlink&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-Cloud%20Storage-3ECF8E?logo=supabase&logoColor=white)
-![Groq](https://img.shields.io/badge/Groq-LLM%20API-orange?logoColor=white)
-![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-purple?logoColor=white)
+**A retrieval-augmented generation (RAG) app that answers questions about your PDFs with cited sources, flags likely hallucinations, generates mock tests, and measures its own retrieval quality.**
 
----
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.40+-FF4B4B?logo=streamlit&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-0.3+-1C3C3C?logo=langchain&logoColor=white)
+![FAISS](https://img.shields.io/badge/FAISS-vector%20search-0467DF)
+![Groq](https://img.shields.io/badge/Groq-LLaMA%203.3%2070B-F55036)
+![Supabase](https://img.shields.io/badge/Supabase-Storage-3ECF8E?logo=supabase&logoColor=white)
 
-## ✨ Features
+</div>
 
-| Feature | Description |
-|---|---|
-| 💬 **Chat with PDFs** | Ask natural language questions — get grounded answers with source citations |
-| ☁️ **Supabase Cloud Storage** | Upload PDFs once, access from anywhere via cloud backup |
-| 🧪 **AI Mock Tests** | Auto-generate MCQs from any PDF — answer, submit, and get scored |
-| 📊 **Evaluation Dashboard** | Track faithfulness, confidence, and latency over every query |
-| 🔬 **Precision Matrix** | Radar chart & bar charts for Context Precision, Recall, Faithfulness, Relevancy |
-| 🧠 **FAISS Dense Retrieval** | Local vector search with HuggingFace embeddings (no API needed) |
-| ⚡ **Groq LLM** | Ultra-fast inference with `llama-3.3-70b-versatile` and other models |
+<!-- Tip: add a screenshot or GIF of the Chat tab here, e.g. ![Demo](docs/demo.gif) -->
 
----
+## Why this project
 
-## 🏗️ Architecture
+Most "chat with your PDF" demos stop at retrieval + generation. This one also asks **"how much should I trust that answer?"** Every response is scored for faithfulness to the retrieved context, low-scoring answers are flagged, and a separate evaluation tab measures retrieval quality on your own test questions. The work is connected to my co-authored paper on hybrid RAG for multi-document question answering ([IJRSI, May 2026](https://rsisinternational.org/journals/ijrsi/view/enhanced-retrieval-augmented-generation-framework-for-intelligent-multi-document-question-answering)).
 
-```
-PDF Upload
-    │
-    ├──► Supabase Storage (cloud backup)
-    │
-    ▼
-PDF Loader (PyPDF)
-    │
-    ▼
-Text Splitter (LangChain RecursiveCharacterTextSplitter)
-    │
-    ▼
-HuggingFace Embeddings (all-MiniLM-L6-v2, runs locally)
-    │
-    ▼
-FAISS Vector Store
-    │
-    ├──► RAG Chain (Groq LLM)  ──► Chat Tab
-    │
-    ├──► MCQ Generator (Groq)  ──► Mock Test Tab
-    │
-    └──► Evaluation Engine     ──► Eval + Precision Tabs
+## Features
+
+| | Feature | What it does |
+|---|---|---|
+| 💬 | **Chat with PDFs** | Grounded answers with source passages and page numbers; the model is instructed to say so when the document doesn't contain the answer |
+| 🛡️ | **Hallucination warning** | Each answer gets a faithfulness score; anything below a configurable threshold (default 0.50) is flagged |
+| 🧪 | **AI mock tests** | Generates 5–20 multiple-choice questions (Easy / Medium / Hard) from the document, then grades you with explanations |
+| 📊 | **Evaluation dashboard** | Logs confidence, faithfulness and latency for every query and charts them over time |
+| 🔬 | **Precision matrix** | Run your own Q&A test pairs and get Context Precision, Context Recall, Answer Faithfulness and Answer Relevancy, with radar/bar charts and CSV export |
+| ☁️ | **Cloud library** | PDFs are backed up to Supabase Storage so you can re-index them later without re-uploading |
+| 🔒 | **Local embeddings** | `all-MiniLM-L6-v2` runs on CPU, so no embedding API key is needed |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[PDF upload or URL] --> B[PyPDF loader]
+    A -.backup.-> S[(Supabase Storage)]
+    B --> C[RecursiveCharacterTextSplitter<br/>1000 chars / 200 overlap]
+    C --> D[HuggingFace embeddings<br/>all-MiniLM-L6-v2]
+    D --> E[(FAISS index)]
+    E -->|top-k chunks| F[LCEL RAG chain<br/>Groq LLM]
+    F --> G[Answer + sources]
+    G --> H[Faithfulness score<br/>& hallucination flag]
+    E --> I[MCQ generator] --> J[Mock test]
+    G --> K[Eval log] --> L[Dashboard & precision matrix]
 ```
 
----
+**Evaluation metrics.** All four metrics are computed locally with sentence-embedding cosine similarity, so evaluation costs no extra LLM calls:
 
-## 🖥️ App Tabs
+| Metric | Question it answers | How it's computed |
+|---|---|---|
+| Context Precision | Were the retrieved chunks relevant? | Share of retrieved chunks whose similarity to the question is ≥ 0.35 |
+| Context Recall | Did retrieval cover the expected answer? | Max similarity between the expected answer and any chunk |
+| Answer Faithfulness | Is the answer grounded in the context? | Max similarity between the answer and any chunk |
+| Answer Relevancy | Does the answer address the question? | Similarity between question and answer |
 
-### 💬 Chat
-- Ask questions about any indexed PDF
-- Answers grounded strictly in document context
-- Per-answer metrics: **Confidence**, **Faithfulness**, **Latency**, **Sources**
-- Source passage viewer with page numbers
-- Hallucination warning when faithfulness < threshold
-
-### 📄 Upload & Index
-- **Upload new PDF** → auto-backed up to Supabase cloud
-- **Select from cloud** → load previously uploaded PDFs by name
-- Delete cloud PDFs directly from the UI
-
-### 🧪 Mock Test
-- Choose number of questions (5/10/15/20) and difficulty (Easy/Medium/Hard)
-- Groq LLM generates MCQs with 4 options + explanations — all from the PDF content
-- Interactive radio button quiz
-- After submission: color-coded review (✅ correct / ❌ wrong / ☑️ correct answer)
-- Score card with grade: Excellent 🏆 / Good 👍 / Needs improvement 📚 / Keep studying 💪
-- Retake button to reset and try again
-
-### 📊 Evaluation Dashboard
-- Automatically logs every query with faithfulness, confidence, latency
-- Live line charts over time
-- Mean metrics at a glance
-
-### 🔬 Precision Matrix
-- Enter custom Q&A test pairs
-- Metrics: Context Precision, Answer Faithfulness, Answer Relevancy, Context Recall
-- Radar chart + grouped bar chart
-- Download results as CSV
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone the repo
+## Quick start
 
 ```bash
 git clone https://github.com/aviral2429/advanced-rag-system.git
 cd advanced-rag-system
-```
-
-### 2. Install dependencies
-
-```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-### 3. Set up environment variables
-
-Copy `.env.example` to `.env` and fill in your keys:
-
-```bash
-cp .env.example .env
-```
-
-```env
-# Groq API — get free key at https://console.groq.com
-GROQ_API_KEY=your_groq_api_key_here
-
-# Supabase — get from https://supabase.com/dashboard → Project Settings → API
-SUPABASE_URL=https://your-project-id.supabase.co
-SUPABASE_ANON_KEY=your-anon-public-key-here
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
-```
-
-### 4. Set up Supabase Storage
-
-1. Go to your [Supabase Dashboard](https://supabase.com/dashboard)
-2. Create a **Storage bucket** named exactly `pdfs` and set it to **Public**
-3. Open **SQL Editor** and run the contents of [`setup_supabase_policies.sql`](./setup_supabase_policies.sql)
-
-### 5. Run the app
-
-```bash
+cp .env.example .env                                 # then fill in your keys
 streamlit run app.py
 ```
 
-Open **http://localhost:8501** in your browser 🎉
+Then open <http://localhost:8501>.
 
----
+### Environment variables
 
-## 📁 Project Structure
+| Variable | Required | Where to get it |
+|---|---|---|
+| `GROQ_API_KEY` | Yes (or paste it in the sidebar) | [console.groq.com](https://console.groq.com) — free tier available |
+| `SUPABASE_URL` | For cloud storage | Supabase → Project Settings → API |
+| `SUPABASE_ANON_KEY` | For cloud storage | Supabase → Project Settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional | Used server-side if present; bypasses RLS, so never expose it client-side |
+| `FAITHFULNESS_THRESHOLD` | Optional | Default `0.50` |
+
+The app runs without Supabase; you just won't get the cloud library.
+
+### Supabase setup (optional)
+
+1. Create a Storage bucket named **`pdfs`**.
+2. In the SQL editor, run [`setup_supabase_policies.sql`](./setup_supabase_policies.sql).
+
+## Sidebar settings
+
+| Setting | Default | Notes |
+|---|---|---|
+| LLM model | `llama-3.3-70b-versatile` | Selectable Groq models |
+| Chunk size / overlap | 1000 / 200 | Characters |
+| Top-K chunks | 4 | Passages retrieved per question |
+| Faithfulness threshold | 0.50 | Below this, the answer is flagged |
+
+## Project structure
 
 ```
 advanced-rag-system/
-├── app.py                      # Main Streamlit app (all tabs & UI)
-├── cloud_storage.py            # Supabase Storage integration
-├── pdf_loader.py               # PDF loading (file upload + URL)
-├── text_splitter.py            # LangChain document chunking
-├── embeddings.py               # HuggingFace local embeddings
-├── vector_store.py             # FAISS vector store creation
-├── qa_system.py                # Groq RAG chain (LCEL)
-├── evaluation.py               # Precision matrix evaluation engine
-├── setup_supabase_policies.sql # RLS policies for Supabase bucket
-├── requirements.txt            # Python dependencies
-├── .env.example                # Environment variables template
-└── .gitignore                  # Excludes .env, __pycache__, eval logs
+├── app.py                      # Streamlit UI: Chat, Upload, Mock Test, Evaluation, Precision tabs
+├── pdf_loader.py               # Load PDFs from upload or URL
+├── text_splitter.py            # Chunking
+├── embeddings.py               # Local HuggingFace embeddings
+├── vector_store.py             # FAISS index + retriever
+├── qa_system.py                # Groq RAG chain (LangChain LCEL)
+├── evaluation.py               # Precision-matrix metrics
+├── cloud_storage.py            # Supabase Storage upload / list / delete
+├── setup_supabase_policies.sql # Storage bucket policies
+└── requirements.txt
 ```
 
----
+## Tech stack
 
-## 🔑 API Keys Needed
+**Python · Streamlit · LangChain (LCEL) · FAISS · Sentence-Transformers · Groq (LLaMA 3.3 70B) · Supabase Storage · Plotly · Pandas**
 
-| Service | Purpose | Free Tier |
-|---|---|---|
-| [Groq](https://console.groq.com) | LLM inference (chat + MCQ generation) | ✅ Yes |
-| [Supabase](https://supabase.com) | PDF cloud storage | ✅ Yes (500MB) |
+## Roadmap
 
-HuggingFace embeddings run **100% locally** — no API key needed.
+- [ ] Hybrid retrieval (BM25 + dense) with re-ranking
+- [ ] Multi-document queries across the whole cloud library
+- [ ] LLM-as-judge faithfulness as an option alongside embedding similarity
+- [ ] Docker image and one-click deploy
 
----
+## Author
 
-## ⚙️ Configuration (Sidebar)
+**Aviral Pandey** — B.Tech CSE (Cloud Computing), SRM IST · AWS Certified AI Practitioner & Cloud Practitioner
+[LinkedIn](https://www.linkedin.com/in/aviral-pandey-b9b846177/) · [GitHub](https://github.com/aviral2429)
 
-| Setting | Default | Description |
-|---|---|---|
-| Groq API Key | from `.env` | Your Groq key |
-| LLM Model | `llama-3.3-70b-versatile` | Choose from 4 Groq models |
-| Chunk size | 1000 | Characters per text chunk |
-| Chunk overlap | 200 | Overlap between chunks |
-| Top-K chunks | 4 | Retrieved passages per query |
-| Faithfulness threshold | 0.50 | Below this → hallucination warning |
+## License
 
----
-
-## 🧪 Mock Test Flow
-
-```
-Index PDF  →  Go to 🧪 Mock Test tab
-           →  Select: 10 questions, Medium difficulty
-           →  Click ✨ Generate New Test
-           →  Answer all MCQs (radio buttons)
-           →  Click 🏁 Submit Test
-           →  See score + per-question review with explanations
-           →  Click 🔄 Retake to try again
-```
-
----
-
-## 🛡️ Security Notes
-
-- **Never commit your `.env` file** — it's in `.gitignore`
-- Use `SUPABASE_SERVICE_ROLE_KEY` server-side only — it bypasses RLS
-- The `SUPABASE_ANON_KEY` is safe for client-side use
-
----
-
-## 📦 Dependencies
-
-```
-streamlit          ≥ 1.40   — Web UI framework
-langchain          ≥ 0.3    — RAG orchestration
-langchain-community≥ 0.3    — Community integrations
-langchain-groq     ≥ 0.2    — Groq LLM integration
-faiss-cpu          ≥ 1.8    — Vector similarity search
-sentence-transformers≥ 2.7  — Local HuggingFace embeddings
-pypdf              ≥ 3.4    — PDF parsing
-supabase           ≥ 2.0    — Cloud storage client
-python-dotenv      ≥ 1.0    — .env loading
-plotly             ≥ 5.18   — Interactive charts
-pandas             ≥ 2.0    — Data handling
-numpy              ≥ 1.26   — Numerical operations
-```
-
----
-
-## 🤝 Contributing
-
-1. Fork the repo
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Commit your changes: `git commit -m "feat: add your feature"`
-4. Push and open a Pull Request
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-<div align="center">
-  Made with ❤️ using Streamlit · LangChain · Groq · Supabase · FAISS
-</div>
+MIT — see [LICENSE](LICENSE).
