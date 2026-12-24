@@ -18,7 +18,7 @@ def _format_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs)
 
 
-def build_qa_chain(retriever, groq_api_key, model_name="llama3-8b-8192"):
+def build_qa_chain(retriever, groq_api_key, model_name="openai/gpt-oss-120b"):
     """Build a RAG chain using LCEL (LangChain Expression Language)."""
     llm = ChatGroq(
         api_key=groq_api_key,

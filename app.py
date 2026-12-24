@@ -41,8 +41,8 @@ EVAL_LOG = Path("eval_log.jsonl")
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="Merged RAG System",
-    page_icon="📚",
+    page_title="Document Intelligence — Chat with any PDF",
+    page_icon="📄",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -51,93 +51,139 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-
-    /* Dark gradient background */
-    .stApp {
-        background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-        min-height: 100vh;
+    :root{
+      --bg:#0a0b0d; --panel:#121318; --line:#24262e;
+      --fg:#f4f4f6; --mut:#9ea2ad; --acc:#c6ff3d; --acc-dim:rgba(198,255,61,.14);
     }
 
-    /* Sidebar */
-    section[data-testid="stSidebar"] {
-        background: rgba(255,255,255,0.04);
-        border-right: 1px solid rgba(255,255,255,0.08);
-        backdrop-filter: blur(12px);
-    }
-    section[data-testid="stSidebar"] * { color: #e0e0ff !important; }
+    html, body, [class*="css"]{ font-family:'Outfit', system-ui, sans-serif; }
 
-    /* Chat messages */
-    .stChatMessage {
-        background: rgba(255,255,255,0.05) !important;
-        border: 1px solid rgba(255,255,255,0.10) !important;
-        border-radius: 14px !important;
-        backdrop-filter: blur(8px);
-        animation: fadeUp 0.3s ease both;
-        margin-bottom: 0.6rem;
+    .stApp{ background:var(--bg); }
+    .block-container{ padding-top:2.6rem; max-width:1180px; }
+
+    /* ── sidebar ───────────────────────────────────────────── */
+    section[data-testid="stSidebar"]{
+      background:var(--panel);
+      border-right:1px solid var(--line);
     }
-    @keyframes fadeUp {
-        from { opacity: 0; transform: translateY(10px); }
-        to   { opacity: 1; transform: translateY(0);    }
+    section[data-testid="stSidebar"] *{ color:var(--fg) !important; }
+    section[data-testid="stSidebar"] label{
+      font-family:'JetBrains Mono', monospace !important;
+      font-size:.68rem !important; letter-spacing:.1em !important;
+      text-transform:uppercase !important; color:var(--mut) !important;
     }
 
-    /* Source chip */
-    .source-chip {
-        display: inline-block;
-        background: rgba(124,106,255,0.15);
-        border: 1px solid rgba(124,106,255,0.40);
-        border-radius: 12px;
-        padding: 2px 10px;
-        margin: 2px;
-        font-size: 0.82em;
-        color: #c4b8ff !important;
+    /* ── typography ────────────────────────────────────────── */
+    h1{ font-weight:800 !important; letter-spacing:-.03em !important;
+        font-size:clamp(30px,4.4vw,46px) !important; color:var(--fg) !important; }
+    h2,h3,h4{ font-weight:600 !important; letter-spacing:-.015em !important;
+        color:var(--fg) !important; }
+    p, .stMarkdown, li{ color:var(--fg) !important; }
+    [data-testid="stCaptionContainer"] p{ color:var(--mut) !important; font-size:.92rem !important; }
+    hr{ border-color:var(--line) !important; }
+
+    /* ── tabs ──────────────────────────────────────────────── */
+    .stTabs [data-baseweb="tab-list"]{
+      gap:4px; border-bottom:1px solid var(--line); background:transparent;
+    }
+    .stTabs [data-baseweb="tab"]{
+      background:transparent !important; border-radius:8px 8px 0 0 !important;
+      padding:10px 18px !important; color:var(--mut) !important;
+      font-weight:500 !important; font-size:.94rem !important;
+    }
+    .stTabs [aria-selected="true"]{
+      color:var(--fg) !important; background:var(--panel) !important;
+      border-bottom:2px solid var(--acc) !important;
     }
 
-    /* Hallucination warning */
-    .warning-box {
-        background: rgba(255,152,0,0.12);
-        border-left: 4px solid #ff9800;
-        padding: 10px 16px;
-        border-radius: 6px;
-        margin: 8px 0;
-        color: #ffd180 !important;
+    /* ── chat ──────────────────────────────────────────────── */
+    .stChatMessage{
+      background:var(--panel) !important; border:1px solid var(--line) !important;
+      border-radius:14px !important; margin-bottom:.7rem;
+      animation:fadeUp .28s ease both;
+    }
+    @keyframes fadeUp{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+    /* ── source chips ──────────────────────────────────────── */
+    .source-chip{
+      display:inline-block; background:var(--acc-dim);
+      border:1px solid rgba(198,255,61,.35); border-radius:999px;
+      padding:3px 11px; margin:3px 3px 3px 0;
+      font-family:'JetBrains Mono', monospace; font-size:.7rem;
+      letter-spacing:.04em; color:var(--acc) !important;
     }
 
-    /* Buttons */
-    .stButton > button {
-        background: linear-gradient(135deg, #7c6aff, #00d4aa) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
-        padding: 0.5rem 1.4rem !important;
-        transition: opacity 0.2s !important;
-    }
-    .stButton > button:hover { opacity: 0.85 !important; }
-
-    /* Inputs */
-    .stTextInput input, .stTextArea textarea {
-        background: rgba(255,255,255,0.07) !important;
-        border: 1px solid rgba(255,255,255,0.15) !important;
-        border-radius: 10px !important;
-        color: white !important;
-    }
-    .stChatInput textarea {
-        background: rgba(255,255,255,0.07) !important;
-        border: 1px solid rgba(255,255,255,0.15) !important;
-        border-radius: 10px !important;
-        color: white !important;
+    /* ── warning box ───────────────────────────────────────── */
+    .warning-box{
+      background:rgba(255,169,64,.10); border-left:3px solid #ffa940;
+      padding:12px 16px; border-radius:8px; margin:10px 0;
+      color:#ffd79a !important; font-size:.92rem;
     }
 
-    /* Headings / text */
-    h1, h2, h3, p, .stMarkdown { color: #e0e0ff !important; }
-    .stAlert { border-radius: 10px !important; }
-    #MainMenu, footer { visibility: hidden; }
+    /* ── buttons ───────────────────────────────────────────── */
+    .stButton > button, .stDownloadButton > button{
+      background:var(--panel) !important; color:var(--fg) !important;
+      border:1px solid var(--line) !important; border-radius:999px !important;
+      font-weight:600 !important; font-size:.9rem !important;
+      padding:.55rem 1.5rem !important; transition:all .15s !important;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover{
+      border-color:var(--fg) !important;
+    }
+    .stButton > button[kind="primary"]{
+      background:var(--acc) !important; color:#0a0b0d !important;
+      border-color:var(--acc) !important;
+    }
+    .stButton > button[kind="primary"]:hover{ background:#d9ff77 !important; }
 
-    /* Progress bar */
-    .stProgress > div > div { border-radius: 4px; }
+    /* ── inputs ────────────────────────────────────────────── */
+    .stTextInput input, .stTextArea textarea, .stChatInput textarea,
+    .stNumberInput input{
+      background:var(--bg) !important; border:1px solid var(--line) !important;
+      border-radius:10px !important; color:var(--fg) !important;
+    }
+    .stTextInput input:focus, .stChatInput textarea:focus{
+      border-color:var(--acc) !important; box-shadow:none !important;
+    }
+    [data-testid="stFileUploaderDropzone"]{
+      background:var(--panel) !important; border:1px dashed var(--line) !important;
+      border-radius:12px !important;
+    }
+
+    /* ── metrics, expanders, alerts ────────────────────────── */
+    [data-testid="stMetric"]{
+      background:var(--panel); border:1px solid var(--line);
+      border-radius:12px; padding:14px 16px;
+    }
+    [data-testid="stMetricValue"]{ font-weight:800 !important; letter-spacing:-.02em; }
+    [data-testid="stMetricLabel"]{
+      font-family:'JetBrains Mono', monospace !important;
+      font-size:.62rem !important; letter-spacing:.1em !important;
+      text-transform:uppercase !important; color:var(--mut) !important;
+    }
+    details, [data-testid="stExpander"]{
+      background:var(--panel) !important; border:1px solid var(--line) !important;
+      border-radius:12px !important;
+    }
+    .stAlert{ border-radius:10px !important; background:var(--panel) !important;
+      border:1px solid var(--line) !important; }
+    .stProgress > div > div{ border-radius:4px; background:var(--acc) !important; }
+    code{ font-family:'JetBrains Mono', monospace !important;
+      background:var(--panel) !important; color:var(--acc) !important;
+      border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:.86em; }
+    #MainMenu, footer{ visibility:hidden; }
+
+    /* ── credit line ───────────────────────────────────────── */
+    .built-by{
+      font-family:'JetBrains Mono', monospace; font-size:.66rem;
+      letter-spacing:.11em; text-transform:uppercase; color:var(--mut);
+      margin-top:6px;
+    }
+    .built-by a{ color:var(--acc); text-decoration:none; border-bottom:1px solid transparent; }
+    .built-by a:hover{ border-bottom-color:var(--acc); }
+    
     </style>
     """,
     unsafe_allow_html=True,
@@ -308,7 +354,7 @@ def _render_answer_extras(sources: list, confidence: float,
 # SIDEBAR
 # ════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
-    st.markdown("## 📚 Merged RAG System")
+    st.markdown("### Document Intelligence")
     st.caption("Advanced PDF Q&A · Supabase · Faithfulness Scoring")
     st.divider()
 
@@ -321,8 +367,9 @@ with st.sidebar:
     )
     model_choice = st.selectbox(
         "🤖 LLM Model",
-        ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "gemma2-9b-it", "mixtral-8x7b-32768"],
+        ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
         index=0,
+        help="gpt-oss-120b is more accurate; gpt-oss-20b is faster.",
     )
 
     st.divider()
@@ -374,10 +421,16 @@ with st.sidebar:
 # ════════════════════════════════════════════════════════════════════════════
 # MAIN — Title + Tabs
 # ════════════════════════════════════════════════════════════════════════════
-st.markdown("# 📚 Merged RAG System")
+st.markdown("# Document Intelligence")
 st.caption(
-    "Multi-document PDF Q&A · FAISS Dense Retrieval · "
-    "Supabase Cloud Storage · Faithfulness Scoring"
+    "Ask questions about any PDF and get answers with cited sources, a faithfulness "
+    "score, and a warning when an answer looks unreliable."
+)
+st.markdown(
+    '<p class="built-by">Built by '
+    '<a href="https://aviral-portfolio-gray.vercel.app/hire" target="_blank">Aviral Pandey</a>'
+    ' · Available for freelance work</p>',
+    unsafe_allow_html=True,
 )
 st.divider()
 
@@ -471,10 +524,6 @@ with tab_upload:
         save_to_cloud = st.checkbox("☁️ Save to cloud (Supabase)", value=True)
     else:
         save_to_cloud = False
-        st.caption(
-            "ℹ️ Cloud save disabled — Supabase not configured or import failed. "
-            "Check that SUPABASE_URL and SUPABASE_ANON_KEY are in your .env."
-        )
 
     if st.button("⚡ Index PDF", use_container_width=True, type="primary", key="btn_index_upload"):
         if not uploaded_file:
@@ -535,15 +584,12 @@ with tab_upload:
     # ────────────────────────────────────────────────────────────────────────
     # Section B — Load a previously uploaded PDF from Supabase cloud
     # ────────────────────────────────────────────────────────────────────────
-    st.divider()
-    st.markdown("### ☁️ Select Previously Uploaded PDF from Cloud")
+    if _supabase_ok:
+        st.divider()
+        st.markdown("### ☁️ Select Previously Uploaded PDF from Cloud")
 
     if not _supabase_ok:
-        st.info(
-            "Supabase is not connected. Once you configure SUPABASE_URL and "
-            "SUPABASE_ANON_KEY (or SUPABASE_SERVICE_ROLE_KEY) in your .env, "
-            "previously uploaded PDFs will appear here."
-        )
+        pass
     else:
         _refresh = st.button("🔄 Refresh list", key="btn_refresh_cloud")
         if _refresh:
