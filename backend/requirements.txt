@@ -1,0 +1,16 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+python-dotenv>=1.0.0
+
+langchain>=0.3.0
+langchain-community>=0.3.0
+langchain-core>=0.3.0
+langchain-groq>=0.2.0
+langchain-text-splitters>=0.3.0
+
+# ONNX embeddings - replaces sentence-transformers/torch (~800MB -> ~50MB)
+fastembed>=0.4.0
+faiss-cpu>=1.8.0
+pypdf>=3.4.0
+numpy>=1.26.0
