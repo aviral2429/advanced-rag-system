@@ -51,138 +51,165 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap');
 
     :root{
-      --bg:#0a0b0d; --panel:#121318; --line:#24262e;
-      --fg:#f4f4f6; --mut:#9ea2ad; --acc:#c6ff3d; --acc-dim:rgba(198,255,61,.14);
+      --paper:#f6f7f8; --card:#ffffff; --line:#e3e6ea; --line-soft:#eef0f3;
+      --ink:#16181d; --muted:#6a7080; --accent:#34435e; --accent-soft:#eef1f6;
+      --amber:#b5651d; --amber-soft:#fdf3e7;
     }
 
-    html, body, [class*="css"]{ font-family:'Outfit', system-ui, sans-serif; }
+    html, body, [class*="css"]{
+      font-family:'IBM Plex Sans', system-ui, sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
 
-    .stApp{ background:var(--bg); }
-    .block-container{ padding-top:2.6rem; max-width:1180px; }
+    .stApp{ background:var(--paper); }
+    .block-container{ padding-top:3rem; padding-bottom:4rem; max-width:860px; }
 
-    /* ── sidebar ───────────────────────────────────────────── */
+    /* ── sidebar: quiet, recessive ─────────────────────────── */
     section[data-testid="stSidebar"]{
-      background:var(--panel);
-      border-right:1px solid var(--line);
+      background:var(--card); border-right:1px solid var(--line);
     }
-    section[data-testid="stSidebar"] *{ color:var(--fg) !important; }
+    section[data-testid="stSidebar"] *{ color:var(--ink) !important; }
     section[data-testid="stSidebar"] label{
-      font-family:'JetBrains Mono', monospace !important;
-      font-size:.68rem !important; letter-spacing:.1em !important;
-      text-transform:uppercase !important; color:var(--mut) !important;
+      font-size:.83rem !important; font-weight:500 !important;
+      color:var(--muted) !important; letter-spacing:0 !important;
+      text-transform:none !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{
+      color:var(--muted) !important; font-size:.84rem !important;
     }
 
-    /* ── typography ────────────────────────────────────────── */
-    h1{ font-weight:800 !important; letter-spacing:-.03em !important;
-        font-size:clamp(30px,4.4vw,46px) !important; color:var(--fg) !important; }
-    h2,h3,h4{ font-weight:600 !important; letter-spacing:-.015em !important;
-        color:var(--fg) !important; }
-    p, .stMarkdown, li{ color:var(--fg) !important; }
-    [data-testid="stCaptionContainer"] p{ color:var(--mut) !important; font-size:.92rem !important; }
-    hr{ border-color:var(--line) !important; }
+    /* ── type ──────────────────────────────────────────────── */
+    h1{
+      font-family:'IBM Plex Sans', sans-serif !important;
+      font-weight:600 !important; font-size:2.1rem !important;
+      letter-spacing:-.018em !important; color:var(--ink) !important;
+      margin-bottom:.35rem !important;
+    }
+    h2{ font-weight:600 !important; font-size:1.38rem !important;
+        letter-spacing:-.012em !important; color:var(--ink) !important; }
+    h3{ font-weight:600 !important; font-size:1.12rem !important;
+        color:var(--ink) !important; }
+    p, .stMarkdown, li{ color:var(--ink) !important; }
+    [data-testid="stCaptionContainer"] p{
+      color:var(--muted) !important; font-size:.96rem !important; line-height:1.55 !important;
+    }
+    hr{ border-color:var(--line-soft) !important; margin:1.6rem 0 !important; }
 
-    /* ── tabs ──────────────────────────────────────────────── */
+    /* ── tabs: a quiet underline, no boxes ─────────────────── */
     .stTabs [data-baseweb="tab-list"]{
-      gap:4px; border-bottom:1px solid var(--line); background:transparent;
+      gap:2rem; border-bottom:1px solid var(--line); background:transparent;
     }
     .stTabs [data-baseweb="tab"]{
-      background:transparent !important; border-radius:8px 8px 0 0 !important;
-      padding:10px 18px !important; color:var(--mut) !important;
-      font-weight:500 !important; font-size:.94rem !important;
+      background:transparent !important; padding:10px 0 !important;
+      color:var(--muted) !important; font-weight:500 !important; font-size:.95rem !important;
     }
     .stTabs [aria-selected="true"]{
-      color:var(--fg) !important; background:var(--panel) !important;
-      border-bottom:2px solid var(--acc) !important;
+      color:var(--ink) !important; background:transparent !important;
+      border-bottom:2px solid var(--accent) !important;
     }
+    .stTabs [data-baseweb="tab-highlight"]{ display:none; }
 
-    /* ── chat ──────────────────────────────────────────────── */
+    /* ── chat: answers set as reading text ─────────────────── */
     .stChatMessage{
-      background:var(--panel) !important; border:1px solid var(--line) !important;
-      border-radius:14px !important; margin-bottom:.7rem;
-      animation:fadeUp .28s ease both;
+      background:transparent !important; border:none !important;
+      border-bottom:1px solid var(--line-soft) !important;
+      border-radius:0 !important; padding:1.3rem .2rem !important; margin:0 !important;
     }
-    @keyframes fadeUp{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+    .stChatMessage [data-testid="stChatMessageContent"] p,
+    .stChatMessage [data-testid="stChatMessageContent"] li{
+      font-family:'Source Serif 4', Georgia, serif !important;
+      font-size:1.055rem !important; line-height:1.72 !important;
+      color:var(--ink) !important;
+    }
+    .stChatMessage [data-testid="stChatMessageContent"] strong{ font-weight:600 !important; }
 
-    /* ── source chips ──────────────────────────────────────── */
+    /* ── citations ─────────────────────────────────────────── */
     .source-chip{
-      display:inline-block; background:var(--acc-dim);
-      border:1px solid rgba(198,255,61,.35); border-radius:999px;
-      padding:3px 11px; margin:3px 3px 3px 0;
-      font-family:'JetBrains Mono', monospace; font-size:.7rem;
-      letter-spacing:.04em; color:var(--acc) !important;
+      display:inline-block; background:var(--accent-soft);
+      border:1px solid #d7dde8; border-radius:4px;
+      padding:2px 8px; margin:3px 4px 3px 0;
+      font-size:.78rem; color:var(--accent) !important;
     }
 
-    /* ── warning box ───────────────────────────────────────── */
+    /* ── the one place colour raises its voice ─────────────── */
     .warning-box{
-      background:rgba(255,169,64,.10); border-left:3px solid #ffa940;
-      padding:12px 16px; border-radius:8px; margin:10px 0;
-      color:#ffd79a !important; font-size:.92rem;
+      background:var(--amber-soft); border-left:3px solid var(--amber);
+      padding:12px 16px; border-radius:0 6px 6px 0; margin:12px 0;
+      color:#7c4512 !important; font-size:.94rem;
     }
 
     /* ── buttons ───────────────────────────────────────────── */
     .stButton > button, .stDownloadButton > button{
-      background:var(--panel) !important; color:var(--fg) !important;
-      border:1px solid var(--line) !important; border-radius:999px !important;
-      font-weight:600 !important; font-size:.9rem !important;
-      padding:.55rem 1.5rem !important; transition:all .15s !important;
+      background:var(--card) !important; color:var(--ink) !important;
+      border:1px solid var(--line) !important; border-radius:7px !important;
+      font-weight:500 !important; font-size:.92rem !important;
+      padding:.5rem 1.2rem !important; box-shadow:none !important;
+      transition:border-color .15s, background .15s !important;
     }
     .stButton > button:hover, .stDownloadButton > button:hover{
-      border-color:var(--fg) !important;
+      border-color:#c3cad4 !important; background:#fbfcfd !important;
+      color:var(--ink) !important;
     }
     .stButton > button[kind="primary"]{
-      background:var(--acc) !important; color:#0a0b0d !important;
-      border-color:var(--acc) !important;
+      background:var(--accent) !important; color:#ffffff !important;
+      border-color:var(--accent) !important;
     }
-    .stButton > button[kind="primary"]:hover{ background:#d9ff77 !important; }
+    .stButton > button[kind="primary"]:hover{
+      background:#283751 !important; color:#ffffff !important;
+    }
+    .stButton > button[kind="primary"] *{ color:#ffffff !important; }
 
     /* ── inputs ────────────────────────────────────────────── */
     .stTextInput input, .stTextArea textarea, .stChatInput textarea,
-    .stNumberInput input{
-      background:var(--bg) !important; border:1px solid var(--line) !important;
-      border-radius:10px !important; color:var(--fg) !important;
+    .stNumberInput input, .stSelectbox div[data-baseweb="select"] > div{
+      background:var(--card) !important; border:1px solid var(--line) !important;
+      border-radius:7px !important; color:var(--ink) !important;
     }
     .stTextInput input:focus, .stChatInput textarea:focus{
-      border-color:var(--acc) !important; box-shadow:none !important;
+      border-color:var(--accent) !important; box-shadow:none !important;
+    }
+    [data-testid="stChatInput"]{
+      background:var(--card) !important; border:1px solid var(--line) !important;
+      border-radius:9px !important;
     }
     [data-testid="stFileUploaderDropzone"]{
-      background:var(--panel) !important; border:1px dashed var(--line) !important;
-      border-radius:12px !important;
+      background:var(--card) !important; border:1px dashed #ccd3dc !important;
+      border-radius:9px !important;
     }
 
-    /* ── metrics, expanders, alerts ────────────────────────── */
+    /* ── data display ──────────────────────────────────────── */
     [data-testid="stMetric"]{
-      background:var(--panel); border:1px solid var(--line);
-      border-radius:12px; padding:14px 16px;
+      background:var(--card); border:1px solid var(--line);
+      border-radius:8px; padding:14px 16px;
     }
-    [data-testid="stMetricValue"]{ font-weight:800 !important; letter-spacing:-.02em; }
+    [data-testid="stMetricValue"]{ font-weight:600 !important; color:var(--ink) !important; }
     [data-testid="stMetricLabel"]{
-      font-family:'JetBrains Mono', monospace !important;
-      font-size:.62rem !important; letter-spacing:.1em !important;
-      text-transform:uppercase !important; color:var(--mut) !important;
+      font-size:.8rem !important; color:var(--muted) !important;
+      text-transform:none !important; letter-spacing:0 !important;
     }
     details, [data-testid="stExpander"]{
-      background:var(--panel) !important; border:1px solid var(--line) !important;
-      border-radius:12px !important;
+      background:var(--card) !important; border:1px solid var(--line) !important;
+      border-radius:8px !important; box-shadow:none !important;
     }
-    .stAlert{ border-radius:10px !important; background:var(--panel) !important;
-      border:1px solid var(--line) !important; }
-    .stProgress > div > div{ border-radius:4px; background:var(--acc) !important; }
-    code{ font-family:'JetBrains Mono', monospace !important;
-      background:var(--panel) !important; color:var(--acc) !important;
-      border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:.86em; }
+    .stAlert{
+      border-radius:7px !important; background:var(--card) !important;
+      border:1px solid var(--line) !important;
+    }
+    .stProgress > div > div{ background:var(--accent) !important; border-radius:3px; }
+    code{
+      font-family:'IBM Plex Mono', ui-monospace, monospace !important;
+      background:var(--accent-soft) !important; color:var(--accent) !important;
+      border-radius:4px; padding:1px 5px; font-size:.86em;
+    }
     #MainMenu, footer{ visibility:hidden; }
 
-    /* ── credit line ───────────────────────────────────────── */
-    .built-by{
-      font-family:'JetBrains Mono', monospace; font-size:.66rem;
-      letter-spacing:.11em; text-transform:uppercase; color:var(--mut);
-      margin-top:6px;
-    }
-    .built-by a{ color:var(--acc); text-decoration:none; border-bottom:1px solid transparent; }
-    .built-by a:hover{ border-bottom-color:var(--acc); }
+    /* ── byline ────────────────────────────────────────────── */
+    .built-by{ font-size:.9rem; color:var(--muted); margin:.1rem 0 0; }
+    .built-by a{ color:var(--accent); text-decoration:underline;
+      text-underline-offset:2px; text-decoration-thickness:1px; }
     
     </style>
     """,
@@ -355,7 +382,7 @@ def _render_answer_extras(sources: list, confidence: float,
 # ════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
     st.markdown("### Document Intelligence")
-    st.caption("Cited answers · Faithfulness scoring · Retrieval evaluation")
+    st.caption("Answers are grounded in the document you upload.")
     st.divider()
 
     # ─ LLM settings ──────────────────────────────────────────────────────────
@@ -428,8 +455,8 @@ st.caption(
 )
 st.markdown(
     '<p class="built-by">Built by '
-    '<a href="https://aviral-portfolio-gray.vercel.app/hire" target="_blank">Aviral Pandey</a>'
-    ' · Available for freelance work</p>',
+    '<a href="https://aviral-portfolio-gray.vercel.app/hire" target="_blank">Aviral Pandey</a>, '
+    'who is available for freelance work.</p>',
     unsafe_allow_html=True,
 )
 st.divider()
