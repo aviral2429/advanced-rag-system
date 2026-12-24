@@ -355,7 +355,7 @@ def _render_answer_extras(sources: list, confidence: float,
 # ════════════════════════════════════════════════════════════════════════════
 with st.sidebar:
     st.markdown("### Document Intelligence")
-    st.caption("Advanced PDF Q&A · Supabase · Faithfulness Scoring")
+    st.caption("Cited answers · Faithfulness scoring · Retrieval evaluation")
     st.divider()
 
     # ─ LLM settings ──────────────────────────────────────────────────────────
